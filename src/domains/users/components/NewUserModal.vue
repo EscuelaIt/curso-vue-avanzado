@@ -1,21 +1,31 @@
 <script setup lang="ts">
 import BaseInput from '@/core/components/BaseInput.vue'
 import BaseModal from '@/core/components/BaseModal.vue'
-import { userFormSchema, UserFormValues } from '../schemas/userForm'
+import { computed, ref } from 'vue'
+import { useForm, useField } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
-import { useField, useForm } from 'vee-validate'
+import { userFormSchema, type UserFormValues } from '@users/schemas/userForm'
 import { watchDebounced } from '@vueuse/core'
-import { ref } from 'vue'
 
-const isNewUserModalOpen = defineModel<boolean>('isNewUserModalOpen', { default: false })
+const isNewUserModalOpen = defineModel<boolean>('open', { default: false })
+
+const roles: UserFormValues['role'][] = ['admin', 'user', 'moderator']
+const languages: UserFormValues['language'][] = ['es', 'en', 'fr', 'de']
+
+const draftKey = 'new-user-form-draft'
+
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
+const saveStatus = ref<SaveStatus>('idle')
 
 const { handleSubmit, resetForm, errors, values } = useForm<UserFormValues>({
   validationSchema: toTypedSchema(userFormSchema),
   initialValues: {
+    name: '',
     role: 'moderator',
     language: 'es',
   },
 })
+
 const { value: name } = useField<UserFormValues['name']>('name')
 const { value: email } = useField<UserFormValues['email']>('email')
 const { value: role } = useField<UserFormValues['role']>('role')
@@ -23,13 +33,7 @@ const { value: language } = useField<UserFormValues['language']>('language')
 const { value: phone } = useField<UserFormValues['phone']>('phone')
 const { value: nickname } = useField<UserFormValues['nickname']>('nickname')
 
-const draftKey = 'new-user-form-draft'
-
-type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
-const saveStatus = ref<SaveStatus>('idle')
-
-const roles: UserFormValues['role'][] = ['admin', 'user', 'moderator']
-const languages: UserFormValues['language'][] = ['es', 'en', 'fr', 'de']
+const hasErrors = computed(() => Object.keys(errors.value).length > 0)
 
 const loadDraft = () => {
   const raw = localStorage.getItem(draftKey)
@@ -73,8 +77,8 @@ const closeModal = () => {
   saveStatus.value = 'idle'
 }
 
-const sendNewUserData = handleSubmit((values) => {
-  console.log('Nuevo usuario creado (válido):', values)
+const onSubmit = handleSubmit((formValues) => {
+  console.log('Nuevo usuario creado (válido):', formValues)
   localStorage.removeItem(draftKey)
   closeModal()
 })
@@ -85,10 +89,10 @@ const sendNewUserData = handleSubmit((values) => {
     v-model:open="isNewUserModalOpen"
     title="Crear nuevo usuario"
     @close="closeModal"
-    @confirm="sendNewUserData"
+    @confirm="onSubmit"
   >
     <template #default>
-      <form class="flex flex-col gap-4" @submit.prevent="sendNewUserData">
+      <form class="flex flex-col gap-4" @submit.prevent="onSubmit">
         <div class="flex flex-col">
           <BaseInput
             v-model="name"
@@ -170,6 +174,9 @@ const sendNewUserData = handleSubmit((values) => {
             {{ errors.nickname }}
           </p>
         </div>
+        <p v-if="hasErrors" class="mt-2 text-xs text-amber-600">
+          Revisa los campos marcados en rojo antes de continuar.
+        </p>
 
         <p class="mt-1 text-xs text-slate-500">
           <span v-if="saveStatus === 'saving'">Guardando borrador…</span>

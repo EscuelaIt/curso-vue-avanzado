@@ -22,6 +22,11 @@ const users = computed(() => usersData.value || [])
 const goToUserDetail = (user: User) => {
   router.push({ name: ROUTES_NAMES.USER_DETAIL, params: { id: user.id } })
 }
+
+const handleExportUsers = async () => {
+  const { exportUsersToCsv } = await import('@users/utils/exportUsersToCsv')
+  await exportUsersToCsv(users.value)
+}
 </script>
 
 <template>
@@ -38,6 +43,13 @@ const goToUserDetail = (user: User) => {
         @click="isNewUserModalOpen = true"
       >
         Crear usuario
+      </button>
+      <button
+        type="button"
+        class="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+        @click="handleExportUsers()"
+      >
+        Exportar usuarios
       </button>
     </header>
 

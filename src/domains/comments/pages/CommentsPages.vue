@@ -12,6 +12,13 @@ const comments = computed(() => data.value || [])
 const isNewCommentModalOpen = ref(false)
 const localCurrentPage = ref(1)
 const localTotalItems = computed(() => comments.value.length)
+// const PAGE_SIZE = 10
+// const visibleComments = computed(() => {
+//   return comments.value.slice(
+//     (localCurrentPage.value - 1) * PAGE_SIZE,
+//     localCurrentPage.value * PAGE_SIZE,
+//   )
+// })
 </script>
 
 <template>
@@ -68,16 +75,21 @@ const localTotalItems = computed(() => comments.value.length)
               </button>
             </div>
 
-            <BaseList :items="comments.slice((currentPage - 1) * pageSize, currentPage * pageSize)">
-              <template #default="{ item }">
-                <div>
-                  <p class="font-medium text-slate-900">{{ item.name }}</p>
-                  <p class="text-sm text-slate-500">{{ item.email }}</p>
-                </div>
+            <div v-memo="[currentPage, comments.length]">
+              <BaseList
+                :items="comments.slice((currentPage - 1) * pageSize, currentPage * pageSize)"
+              >
+                <!-- <BaseList :items="visibleComments"> -->
+                <template #default="{ item }">
+                  <div>
+                    <p class="font-medium text-slate-900">{{ item.name }}</p>
+                    <p class="text-sm text-slate-500">{{ item.email }}</p>
+                  </div>
 
-                <p>{{ item.body }}</p>
-              </template>
-            </BaseList>
+                  <p>{{ item.body }}</p>
+                </template>
+              </BaseList>
+            </div>
           </template>
         </PaginationController>
       </div>

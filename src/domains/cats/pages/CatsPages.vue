@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import PaginationController from '@/core/components/PaginationController.vue'
 import { useCatsQuery } from '../composable/useCatsQuery'
+import CatsSkeleton from '../components/CatsSkeleton.vue'
+// import AsyncCatsGrid from '../components/CatsGrid.vue'
+const AsyncCatsGrid = defineAsyncComponent(() => import('../components/CatsGrid.vue'))
 
 const localCurrentPage = ref(0)
+const showCatsList = ref(false)
 
 const { data, isLoading, refetch, isError, isFetching } = useCatsQuery(localCurrentPage)
 const cats = computed(() => data.value || [])
@@ -22,6 +26,13 @@ const cats = computed(() => data.value || [])
         @click="refetch()"
       >
         Recargar gatos
+      </button>
+      <button
+        type="button"
+        class="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+        @click="showCatsList = !showCatsList"
+      >
+        {{ showCatsList ? 'Ocultar gatos' : 'Mostrar gatos' }}
       </button>
     </header>
 
@@ -55,9 +66,17 @@ const cats = computed(() => data.value || [])
               </button>
             </div>
 
-            <div class="grid grid-cols-3 gap-4">
-              <img v-for="cat in cats" :key="cat.id" :src="cat.url" alt="Cat image" />
-            </div>
+            <Suspense>
+              <template #default>
+                <CatsSkeleton v-if="isLoading" />
+
+                <AsyncCatsGrid v-else :cats="cats" />
+              </template>
+
+              <template #fallback>
+                <CatsSkeleton />
+              </template>
+            </Suspense>
           </template>
         </PaginationController>
       </div>

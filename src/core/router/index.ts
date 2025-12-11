@@ -32,6 +32,11 @@ const router = createRouter({
       component: AuthLayout,
       children: [...authRoutes],
     },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'NotFound',
+      component: () => import('@core/pages/NotFoundPage.vue'),
+    },
   ],
 })
 
